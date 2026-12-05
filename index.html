@@ -199,6 +199,11 @@ input[type=range]{width:100%;accent-color:var(--accent);min-height:28px}
         <span class="note">Pisahkan paragraf dengan satu baris kosong.</span>
       </div>
       <div class="field">
+        <label for="source2">Sumber tulisan</label>
+        <input class="input" id="source2" type="text" autocomplete="off" placeholder="Sc nama buku atau penulis">
+      </div>
+      <label class="switch">Tampilkan sumber di bawah tulisan <input type="checkbox" id="showSource2" checked></label>
+      <div class="field">
         <label for="font">Huruf</label>
         <select id="font">
           <option value="Newsreader">Newsreader</option>
@@ -491,6 +496,7 @@ Para malaikat mulia yang mencatat dan yang mengikuti mengadu kepada Tuhan mereka
 const S = {
   header:'Sabtusajak', showHeader:true, handle:'@narahaniii | nozafi_',
   source:'Sc Pinterest', showSource:true,
+  source2:'', showSource2:true,
   body: DEFAULT_BODY, font:'Newsreader', size:31, align:'left', vpos:'middle',
   bg:'gading', custom:null, grain:12,
   fname:'', fmt:'png'
@@ -595,14 +601,17 @@ let fittedSize = null;
 function renderSlide2(cv){
   const ctx = cv.getContext('2d'); const bg = paintBg(ctx);
   const top = 200, bottom = 1160, avail = bottom - top;
-  let size = S.size, lines, lh;
+  const hasSrc = S.showSource2 && S.source2.trim();
+  let size = S.size, lines, lh, srcGap = 0, extra = 0;
   for (;;){
     lines = layoutText(ctx, size); lh = size * 1.58;
-    if (lines.length * lh <= avail || size <= 16) break;
+    srcGap = Math.max(42, size * 1.35);
+    extra = hasSrc ? Math.max(0, srcGap - (lh - size*0.95)) + 8 : 0;
+    if (lines.length * lh + extra <= avail || size <= 16) break;
     size -= 1;
   }
   fittedSize = size;
-  const blockH = lines.length * lh;
+  const blockH = lines.length * lh + extra;
   let y0 = S.vpos === 'top' ? 330 : Math.round(655 - blockH/2);
   y0 = clamp(y0, top, bottom - blockH);
   ctx.fillStyle = bg.ink; ctx.textBaseline = 'alphabetic';
@@ -620,6 +629,12 @@ function renderSlide2(cv){
       ctx.textAlign = 'center'; ctx.fillText(text, W/2, y);
     } else { ctx.textAlign = 'left'; ctx.fillText(text, M, y); }
   });
+  if (hasSrc && lines.length){
+    const lastY = y0 + (lines.length - 1)*lh + size*0.95;
+    ctx.font = 'italic 700 17px Poppins, sans-serif'; ctx.fillStyle = bg.muted;
+    if (S.align === 'center'){ ctx.textAlign = 'center'; ctx.fillText(S.source2, W/2, lastY + srcGap); }
+    else { ctx.textAlign = 'left'; ctx.fillText(S.source2, M, lastY + srcGap); }
+  }
   ctx.textAlign = 'left';
   paintChrome(ctx, bg);
   const fn = $('#fitNote');
@@ -632,7 +647,7 @@ function render(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(() => 
 /* ---------- Bind controls ---------- */
 const bindText = (id, key) => { const el = $('#'+id); el.value = S[key]; el.addEventListener('input', () => { S[key] = el.value; persist(); render(); updateNames(); }); };
 const bindCheck = (id, key) => { const el = $('#'+id); el.checked = !!S[key]; el.addEventListener('change', () => { S[key] = el.checked; persist(); render(); }); };
-bindText('source','source'); bindText('body','body'); bindText('header','header'); bindText('handle','handle');
+bindText('source','source'); bindText('source2','source2'); bindCheck('showSource2','showSource2'); bindText('body','body'); bindText('header','header'); bindText('handle','handle');
 bindCheck('showSource','showSource'); bindCheck('showHeader','showHeader');
 $('#font').value = S.font; $('#font').addEventListener('change', async e => { S.font = e.target.value; persist(); await loadFonts(); render(); });
 const size = $('#size'); size.value = S.size; $('#sizeOut').textContent = S.size + 'px';
